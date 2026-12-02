@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Sequence
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from .exporter import export_records
 
 
@@ -75,7 +76,10 @@ def register_tools(
             payload["unit_count"] = 0
         return _dump_json(payload)
 
-    @mcp.tool()
+    # All transforms return content to the caller without modifying the input file.
+    read_only = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+
+    @mcp.tool(annotations=read_only)
     def process_xliff(file_name: str, content: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -96,7 +100,7 @@ def register_tools(
                 "data": [],
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def process_xliff_with_tags(file_name: str, content: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -117,7 +121,7 @@ def register_tools(
                 "data": [],
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def validate_xliff(content: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -138,7 +142,7 @@ def register_tools(
                 "unit_count": 0,
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def replace_xliff_targets(content: str, translations: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -172,7 +176,7 @@ def register_tools(
                 "replacements_count": 0,
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def process_tmx(file_name: str, content: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -193,7 +197,7 @@ def register_tools(
                 "data": [],
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def validate_tmx(content: str, api_key: Optional[str] = None) -> str:
         auth_error = require_auth(api_key)
         if auth_error is not None:
@@ -214,7 +218,7 @@ def register_tools(
                 "unit_count": 0,
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def export_xliff_file(
         file_name: str,
         content: str,
@@ -257,7 +261,7 @@ def register_tools(
                 "unit_count": 0,
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def export_tmx_file(
         file_name: str,
         content: str,
@@ -294,7 +298,7 @@ def register_tools(
                 "unit_count": 0,
             })
 
-    @mcp.tool()
+    @mcp.tool(annotations=read_only)
     def get_server_info(api_key: Optional[str] = None) -> str:
         del api_key
         payload = {
