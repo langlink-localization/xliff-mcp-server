@@ -243,3 +243,5 @@ MIT
 ## Support
 
 For issues and questions, please open an issue on the GitHub repository.
+
+Both transports report the package version during MCP initialization. Compare it with `get_server_info.version` after reconnecting. Each tool processes supplied content in memory and returns results to the caller.

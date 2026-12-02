@@ -156,3 +156,16 @@ def test_stdio_server_info_uses_current_version() -> None:
         skill["name"] == "translate_xliff_with_tags"
         for skill in info["available_skills"]
     )
+
+
+def test_discovery_matches_package_and_registered_tools():
+    import asyncio
+    from xliff_mcp import __version__, http_server, server
+
+    for module in (server, http_server):
+        options = module.mcp._mcp_server.create_initialization_options()
+        info = json.loads(module.registered_tools.get_server_info())
+        tools = asyncio.run(module.mcp.list_tools())
+        assert options.server_version == info["version"] == __version__
+        assert set(info["available_tools"]) == {tool.name for tool in tools}
+        assert all(tool.annotations.readOnlyHint for tool in tools)

@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 # Initialize FastMCP server
 mcp = FastMCP("xliff-processor", instructions="Check get_server_info for the running version, transport and capabilities before asking for a translation file. Use validate_xliff or validate_tmx to check input before processing.")
 
+# FastMCP 1.x exposes the implementation version on its underlying Server.
+mcp._mcp_server.version = __version__
+
 # Initialize processors
 xliff_service = XliffProcessorService()
 tmx_service = TmxProcessorService()

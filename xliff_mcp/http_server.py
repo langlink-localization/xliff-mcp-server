@@ -40,6 +40,9 @@ mcp = FastMCP(
     streamable_http_path=HTTP_ENDPOINT,
 )
 
+# FastMCP 1.x exposes the implementation version on its underlying Server.
+mcp._mcp_server.version = __version__
+
 # Initialize processors
 xliff_service = XliffProcessorService()
 tmx_service = TmxProcessorService()
