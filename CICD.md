@@ -19,45 +19,19 @@
    - **Environment name**: `pypi`
 4. 保存后，GitHub Actions 即可通过 OIDC 发布，无需仓库 secret
 
-### 2. 发布新版本
+### 2. 准备版本 PR
 
-使用自动化脚本发布：
+1. 安装开发依赖。在干净的版本分支上运行 `./release.sh`，输入不含 `v` 前缀的新版本号。脚本只修改 `pyproject.toml` 中的项目版本，保留其余内容。
+2. 检查变更，运行下方本地验证，按仓库规则提交 PR。确认版本变更通过审查并合入 `main`。
+3. 确定需要发布时，在已经过验证的合并提交上创建对应的 `vX.Y.Z` 标签。创建标签会启动真实发布。核实目标提交、版本号和既有标签，不要移动已发布标签。
 
-```bash
-./release.sh
-```
+### 3. 验证和发布
 
-或手动步骤：
+PR、main 和 develop 使用同一份测试工作流。推送 v 开头的标签时，发布工作流复用它。Python 3.10、3.11、3.12、3.14 全部成功后，发布任务才获得 pypi 环境中的 OIDC 权限。
 
-```bash
-# 1. 更新版本号（在 pyproject.toml 中）
-# 2. 提交更改
-git add .
-git commit -m "🔖 Bump version to x.y.z"
+每个版本都执行 Ruff、pytest、样例和构建。随后在全新虚拟环境中安装 wheel，从临时目录启动命令行入口，核对 MCP 版本和工具清单。标签必须与包版本一致。Python 3.11 额外执行 Twine 格式检查，并在发布时上传同一批已验证文件，保留 7 天。只读的测试任务没有发布凭据。
 
-# 3. 创建版本标签
-git tag v1.0.0
-git push origin main
-git push origin v1.0.0
-```
-
-### 3. 自动化流程说明
-
-**触发条件**: 推送版本标签（如 `v1.0.0`）
-
-**自动执行**:
-1. ✅ 运行测试
-2. 🏗️ 构建 Python 包
-3. ✅ 验证包格式
-4. 🚀 使用 Trusted Publishing 自动发布到 PyPI
-
-## 🧪 持续测试
-
-每次推送到 `main` 分支或创建 PR 时自动运行：
-
-- 多 Python 版本测试 (3.10, 3.11, 3.12)
-- 包构建测试
-- 安装测试
+[安装、失败诊断与回退](references/features/verified-wheel.md)
 
 ## 📦 发布后
 
