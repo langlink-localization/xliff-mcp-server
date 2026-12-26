@@ -1,46 +1,44 @@
-#!/bin/bash
-# 自动化发布脚本
+#!/usr/bin/env bash
+# Prepare the version-only change for review. Publishing is handled by the tag workflow.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
 
-set -e
-
-# 检查是否有未提交的更改
-if [[ -n $(git status --porcelain) ]]; then
-    echo "❌ 有未提交的更改，请先提交所有更改"
+branch=$(git symbolic-ref --quiet --short HEAD) || {
+    echo '请先切换到准备版本变更的分支。' >&2
+    exit 1
+}
+changes=$(git status --porcelain)
+if [[ -z "$branch" || "$branch" == main || -n "$changes" ]]; then
+    echo '请在干净的版本变更分支上准备 PR。' >&2
     exit 1
 fi
 
-# 获取当前版本
-current_version=$(python -c "import tomllib; f=open('pyproject.toml','rb'); data=tomllib.load(f); f.close(); print(data['project']['version'])")
-echo "当前版本: $current_version"
+read -r -p '输入新版本号（不含 v 前缀） ' new_version
+python - "$new_version" <<'PY'
+import re
+import sys
+from pathlib import Path
 
-# 询问新版本
-read -p "输入新版本号 (当前: $current_version): " new_version
+from packaging.version import InvalidVersion, Version
 
-if [[ -z "$new_version" ]]; then
-    echo "❌ 版本号不能为空"
-    exit 1
-fi
+config = Path("pyproject.toml")
+text = config.read_bytes().decode("utf-8")
+project = re.search(r"(?ms)^\[project\][ \t]*\r?\n(.*?)(?=^\[|\Z)", text)
+if not project:
+    raise SystemExit("缺少 [project]。")
+versions = list(re.finditer(r'(?m)^version = "([^"]+)"\r?$', project[1]))
+if len(versions) != 1:
+    raise SystemExit("找不到唯一的项目版本。")
+current = versions[0]
+requested = sys.argv[1]
+try:
+    value = Version(requested)
+except InvalidVersion:
+    raise SystemExit("请输入有效的版本号。") from None
+if str(value) != requested or value <= Version(current[1]):
+    raise SystemExit("请使用规范格式并递增版本号。")
 
-# 更新 pyproject.toml 中的版本号
-if [[ "$OSTYPE" == "darwin"* ]]; then
-    # macOS
-    sed -i "" "s/version = \"$current_version\"/version = \"$new_version\"/" pyproject.toml
-else
-    # Linux
-    sed -i "s/version = \"$current_version\"/version = \"$new_version\"/" pyproject.toml
-fi
-
-echo "✅ 版本号已更新为: $new_version"
-
-# 提交版本更改
-git add pyproject.toml
-git commit -m "🔖 Bump version to $new_version"
-
-# 创建并推送标签
-git tag "v$new_version"
-git push origin main
-git push origin "v$new_version"
-
-echo "🚀 版本 $new_version 发布流程已启动！"
-echo "   GitHub Actions 将自动构建并发布到 PyPI"
-echo "   查看进度: https://github.com/langlink-localization/xliff-mcp-server/actions"
+start, end = (project.start(1) + i for i in current.span(1))
+config.write_bytes((text[:start] + requested + text[end:]).encode("utf-8"))
+print(f"已准备 {current[1]} → {requested}。请检查差异，通过 PR 合入后另行确认发布。")
+PY
